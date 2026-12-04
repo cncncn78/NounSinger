@@ -44,7 +44,8 @@ shallow diffusion of the acoustic model, implemented in
   power-calibrated noise branch; all phone boundaries are cross-faded with soft masks.
 - Tooling: `scripts/prepare_opencpop.py`, `scripts/eval_structmel.py`,
   `scripts/compare_initial_mel.py`, `scripts/sweep_shallow_steps.py`,
-  `scripts/setup_env.ps1`, `scripts/fetch_checkpoints.ps1`, `tests/` (31 tests).
+  `scripts/synthesize_demo.py` (listening A/B demo), `scripts/setup_env.ps1`,
+  `scripts/fetch_checkpoints.ps1`, `tests/` (31 tests).
 
 
 ## Progress & Roadmap

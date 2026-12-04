@@ -272,6 +272,14 @@ frozen_params: [model.fs2, model.diffusion, model.aux_decoder]
     --config configs/generated/opencpop_local.yaml --exp opencpop_structmel_cpu \
     --num-utts 12 --depth-grid 0.1,0.2,0.3,0.4,0.5,0.6 --steps-grid 8 \
     --vocode --out-dir reports/k_sweep
+
+# (d) 听感 demo：同一模型、同一 GT 条件下合成 GT/aux/structured/structured_tuned 四段音频
+.\.venv\Scripts\python scripts/synthesize_demo.py \
+    --config configs/generated/opencpop_local.yaml --exp opencpop_structmel_cpu --ckpt 2000 \
+    --num-utts 3 --steps 16 --depth 0.4 \
+    --sources gt,aux_decoder,structured,structured_tuned \
+    --builder-exp structmel_stage2_cpu --builder-ckpt 200 \
+    --out-dir reports/listen_demo
 ```
 
 产物：
