@@ -1,0 +1,53 @@
+# Stage-2 configuration: freeze the diffusion backbone and the vocoder, only
+# train the structured mel builder (its formant envelope model).
+#
+# This is the "freeze everything, then adapt the structured initial mel source"
+# workflow: a checkpoint trained normally (stage 1) is loaded with
+# `finetune_enabled`, and only the formant model of the structured mel builder
+# keeps receiving gradients.  The diffusion backbone, the auxiliary decoder and
+# the FastSpeech2 encoder are frozen.
+#
+# Usage (local CPU demo):
+#   python scripts/train.py --config configs/structured_mel_finetune.yaml \
+#       --exp_name structmel_stage2 --reset
+#
+# Usage (GPU / cloud):
+#   same, with configs/opencpop_acoustic.yaml as base instead of configs/cpu_smoke.yaml
+base_config:
+  - configs/cpu_smoke.yaml
+
+# Stage 1 checkpoint to start from. Set this to 'checkpoints/<stage1_exp>/model_ckpt_steps_XXXXX.ckpt'.
+finetune_enabled: true
+finetune_ckpt_path: null
+finetune_strict_shapes: true
+finetune_ignored_params: []
+
+# Freeze the diffusion backbone, the auxiliary decoder and the acoustic encoder.
+freezing_enabled: true
+frozen_params:
+  - model.fs2
+  - model.diffusion
+  - model.aux_decoder
+
+# Use the structured mel as the inference-time initial mel source and train its
+# formant envelope model against the ground truth mel.
+initial_mel_source: structured
+lambda_structured_mel_loss: 0.5
+structured_mel_args:
+  train_formant_model: true
+
+# small schedule for the stage-2 adaptation
+max_updates: 1000
+val_check_interval: 100
+lr_scheduler_args:
+  scheduler_cls: torch.optim.lr_scheduler.StepLR
+  step_size: 200
+  gamma: 0.8
+# Only a few thousand formant parameters are trained here, so use AdamW
+# (Muon is meant for large hidden matrices; small matrices are routed to AdamW
+# automatically by get_params_for_muon since the structured mel prototype).
+optimizer_args:
+  optimizer_cls: torch.optim.AdamW
+  lr: 0.001
+  weight_decay: 0.0
+val_with_vocoder: false

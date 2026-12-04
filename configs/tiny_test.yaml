@@ -1,0 +1,90 @@
+# Minimal configuration used by the integration tests (tests/test_integration_acoustic.py).
+# It builds the real DiffSinger acoustic model with the structured mel builder but
+# does not require any binarized dataset or checkpoint.
+base_config:
+  - configs/base.yaml
+  - configs/structured_mel.yaml
+
+task_cls: training.acoustic_task.AcousticTask
+dictionaries:
+  zh: dictionaries/opencpop-extension.txt
+extra_phonemes: []
+merged_phoneme_groups: []
+datasets: []
+
+audio_sample_rate: 44100
+audio_num_mel_bins: 128
+hop_size: 512
+fft_size: 2048
+win_size: 2048
+fmin: 40
+fmax: 16000
+mel_base: 'e'
+spec_min: [-12]
+spec_max: [0]
+mel_vmin: -14.
+mel_vmax: 4.
+
+use_lang_id: false
+num_lang: 1
+use_spk_id: false
+num_spk: 1
+use_energy_embed: true
+use_breathiness_embed: false
+use_voicing_embed: false
+use_tension_embed: false
+use_key_shift_embed: false
+use_speed_embed: false
+
+diffusion_type: reflow
+use_dual_timestep: true
+time_scale_factor: 1000
+timesteps: 1000
+K_step: 300
+K_step_infer: 300
+T_start: 0.3
+T_start_infer: 0.3
+sampling_algorithm: euler
+sampling_steps: 4
+use_stretch_embed: true
+use_variance_scaling: true
+hidden_size: 64
+dropout: 0.1
+enc_layers: 1
+num_heads: 2
+enc_ffn_kernel_size: 3
+ffn_act: gelu
+use_rope: true
+rel_pos: true
+backbone_type: 'lynxnet2'
+backbone_args:
+  num_channels: 64
+  num_layers: 1
+  kernel_size: 15
+  dropout_rate: 0.0
+  use_conditioner_cache: true
+  glu_type: 'atanglu'
+
+use_shallow_diffusion: true
+shallow_diffusion_args:
+  train_aux_decoder: true
+  train_diffusion: true
+  val_gt_start: false
+  aux_decoder_arch: convnext
+  aux_decoder_args:
+    num_channels: 64
+    num_layers: 1
+    kernel_size: 7
+    dropout_rate: 0.0
+  aux_decoder_grad: 0.1
+
+lambda_aux_mel_loss: 0.2
+lambda_structured_mel_loss: 0.2
+
+# eval-only defaults used by the model code
+vocoder: NsfHifiGAN
+vocoder_ckpt: checkpoints/pc_nsf_hifigan_44.1k_hop512_128bin_2025.02/model.ckpt
+pe: parselmouth
+f0_min: 65
+f0_max: 1100
+num_valid_plots: 0

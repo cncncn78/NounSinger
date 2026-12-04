@@ -1,0 +1,58 @@
+{
+  "config": "configs/generated/opencpop_local.yaml",
+  "exp": "opencpop_structmel_cpu",
+  "ckpt": 2000,
+  "depth": 0.4,
+  "sampling_steps": 8,
+  "num_utts": 20,
+  "sources": {
+    "aux_decoder": {
+      "diff_flatness": 0.3169640272855759,
+      "diff_harmonicity_db": 0.5219641156494618,
+      "diff_mel_l1": 0.9129092544317245,
+      "diff_mel_l2": 1.2040925413370132,
+      "diff_seam_count": 24.75,
+      "diff_seam_max": 1.7478596925735475,
+      "diff_seam_step": 0.42609111666679383,
+      "gt_flatness": 0.2741734594106674,
+      "gt_harmonicity_db": 1.9650239825248719,
+      "harmonic_survival": 0.014108850704045578,
+      "source_harmonicity_db": 0.500003419816494,
+      "src_flatness": 0.3343878448009491,
+      "src_harmonicity_db": 0.500003419816494,
+      "src_mel_l1": 0.8412160277366638
+    },
+    "structured": {
+      "diff_flatness": 0.3895156592130661,
+      "diff_harmonicity_db": 1.0470340639352798,
+      "diff_mel_l1": 1.1235703766345977,
+      "diff_mel_l2": 1.4514913499355315,
+      "diff_seam_count": 24.75,
+      "diff_seam_max": 3.0811373949050904,
+      "diff_seam_step": 0.7362427428364754,
+      "gt_flatness": 0.2741734594106674,
+      "gt_harmonicity_db": 1.9650239825248719,
+      "harmonic_survival": 0.020153854654789728,
+      "source_harmonicity_db": 1.0252825796604157,
+      "src_flatness": 0.34931863844394684,
+      "src_harmonicity_db": 1.0252825796604157,
+      "src_mel_l1": 1.4574464827775955
+    },
+    "structured_tuned": {
+      "diff_flatness": 0.3850489392876625,
+      "diff_harmonicity_db": 0.9593596309423447,
+      "diff_mel_l1": 1.1327938616275788,
+      "diff_mel_l2": 1.462006974220276,
+      "diff_seam_count": 24.75,
+      "diff_seam_max": 3.0777372121810913,
+      "diff_seam_step": 0.7353448942303658,
+      "gt_flatness": 0.2741734594106674,
+      "gt_harmonicity_db": 1.9650239825248719,
+      "harmonic_survival": 0.0737425909409343,
+      "source_harmonicity_db": 0.88004150390625,
+      "src_flatness": 0.3494218200445175,
+      "src_harmonicity_db": 0.88004150390625,
+      "src_mel_l1": 1.460943940281868
+    }
+  }
+}

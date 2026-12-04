@@ -1,0 +1,174 @@
+# Structured mel builder configuration
+#
+# This file is loaded as a base config by the opencpop experiment configurations
+# and holds *all* parameters of the structured mel construction.
+# See docs/StructuredMel.md for the meaning of every option.
+
+# Initial mel source of the acoustic model's shallow diffusion.
+#   aux_decoder : the original DiffSinger auxiliary mel decoder (default, fallback)
+#   structured  : the physically structured mel builder implemented in modules/initial_mel
+initial_mel_source: aux_decoder
+
+# Loss weight of the auxiliary mel decoder (DiffSinger native) and of the
+# structured mel builder.  The structured loss is only added when the formant
+# model is trainable (structured_mel_args.train_formant_model: true).
+lambda_aux_mel_loss: 0.2
+lambda_structured_mel_loss: 0.2
+
+structured_mel_args:
+  # Master switch for constructing the builder at all.  When false the acoustic
+  # model behaves exactly like the upstream DiffSinger model.
+  enabled: true
+
+  # Whether the formant envelope model parameters are optimizable. When false the
+  # builder is a frozen, parameter-free (physics only) module at training time.
+  train_formant_model: false
+
+  # Deterministic seed used for the noise field / f0 micro jitter.
+  seed: 1234
+
+  mel:
+    # log-e mel floor (DiffSinger uses log(clip(x, 1e-5)) => ln(1e-5) ~= -11.5129)
+    log_floor: -11.5
+    # Clamp range of the produced log-mel. Kept equal to mel_vmin / mel_vmax of
+    # the acoustic model config so that the output lives in the same space as the
+    # ground truth mel and the auxiliary decoder output.
+    vmin: -14.0
+    vmax: 4.0
+
+  phoneme_types:
+    # Fallback type for phonemes that are not explicitly classified.
+    default: vowel
+    # Per-type construction weights:
+    #   harmonic : share of the harmonic (vowel-like) branch
+    #   noise    : share of the noise branch
+    #   silence  : share of the flat silence floor
+    type_weights:
+      vowel:              {harmonic: 1.00, noise: 0.001, silence: 0.00}
+      sonorant:           {harmonic: 0.90, noise: 0.03,  silence: 0.00}
+      voiced_obstruent:   {harmonic: 0.45, noise: 0.30,  silence: 0.00}
+      unvoiced_obstruent: {harmonic: 0.00, noise: 1.00,  silence: 0.00}
+      silence:            {harmonic: 0.00, noise: 0.00,  silence: 1.00}
+      breath:             {harmonic: 0.00, noise: 0.85,  silence: 0.15}
+    # Explicit overrides, e.g. { zh/zh: voiced_obstruent, ang: sonorant }
+    overrides: {}
+
+  f0:
+    # F0 is *never* smoothed by the builder: the given (already jittered/vibratoed)
+    # pitch curve is used frame by frame.  A small band-limited micro jitter is
+    # optionally added on top to avoid an unnaturally steady harmonic comb.
+    jitter_cents: 7.0
+    jitter_max_cents: 30.0
+    jitter_rate_hz: 5.5
+    min_hz: 60.0
+    max_hz: 1600.0
+    # F0 values below this threshold are considered unvoiced.
+    voiced_threshold_hz: 30.0
+
+  harmonic:
+    # Maximum harmonic index n (n * f0 <= nyquist * nyquist_margin).
+    num_harmonics: 120
+    # Spectral slope of the glottal source in dB per octave (negative = rolloff).
+    rolloff_db_per_oct: -6.0
+    # Harmonic index the rolloff is referenced to.
+    reference_harmonic: 1
+    # Harmonic lines are rendered on the FFT grid with a Hann main-lobe kernel of
+    # this width (in FFT bins) before the mel filter bank integrates them.
+    line_width_bins: 2.0
+    # No harmonic line is placed above this fraction of the Nyquist frequency.
+    nyquist_margin: 0.95
+    # Amplitudes below this level (dB, relative to the strongest harmonic) are dropped.
+    harmonic_floor_db: -60.0
+    # Normalize the total rendered harmonic power to the amplitude allocated to
+    # the harmonic branch, so the builder is physically consistent with the
+    # energy curve instead of relying on a fitted gain.
+    normalize_power: true
+    # Optional calibration gain (dB) of the harmonic branch.
+    harmonic_gain_db: 0.0
+
+  formant:
+    # Number of formant resonators of the envelope model.
+    num_formants: 4
+    # Envelope floor relative to the strongest formant (dB). The envelope is
+    # applied *multiplicatively* to the harmonic amplitudes and to the noise.
+    envelope_floor_db: -42.0
+    # Normalize the envelope per frame so that its maximum is 0 dB. Overall
+    # loudness is controlled by the energy envelope only.
+    normalize_envelope: true
+    # Global bandwidth multiplier of the formant resonators.
+    bandwidth_scale: 1.0
+    # Gaussian width of each resonator in log-frequency (octaves); 0 = derive from
+    # the formant bandwidth.
+    resonator_sigma_oct: 0.0
+    # High-frequency shelf of the vocal tract envelope (Gaussian resonators decay
+    # too fast above F4; the shelf keeps realistic high-frequency harmonics).
+    hf_shelf_db: -36.0
+    hf_shelf_start_hz: 4000.0
+    hf_shelf_tilt_db_per_oct: -1.0
+    # Optional additional envelope tilt (dB/oct) applied before normalization.
+    tilt_db_per_oct: 0.0
+    tilt_reference_hz: 1000.0
+    # Lightweight temporal context network for co-articulation (trainable).
+    use_context_net: true
+    # Optional per-vowel formant centre overrides: {a: [F1, F2, F3, F4]}
+    priors: null
+
+  noise:
+    # Overall noise level (dB). With power_consistent the noise STFT level is
+    # matched analytically to the allocated noise RMS, so 0 dB is the default.
+    noise_level_db: -6.0
+    # Match the generated noise STFT magnitude statistics to a white noise RMS.
+    power_consistent: true
+    # Calibration gain (dB) of the noise branch.
+    noise_gain_db: 0.0
+    # Spectral tilt of the noise floor (dB per octave, 0 = white).
+    tilt_db_per_oct: 0.0
+    # Extra tilt applied to unvoiced obstruents (fricatives are high-pass).
+    fricative_tilt_db_per_oct: 5.0
+    # Silence floor relative to full scale (dB).
+    silence_floor_db: -58.0
+    # How much of the predicted breathiness curve is added to the noise energy.
+    breathiness_gain: 0.6
+    # Smoothing width (FFT bins) of the random noise field (1 = white).
+    smooth_bins: 3
+    # Fricatives/aspiration have little low frequency energy: attenuate the noise
+    # branch below this frequency (Hz, 0 = disabled) with this slope (dB/octave).
+    # This prevents a broadband hiss from filling the harmonic valleys.
+    low_cut_hz: 0.0
+    low_cut_db_per_oct: 24.0
+    # Optional path to a DiffSinger-derived noise spectral template (*.npy, dB).
+    template: null
+
+  energy:
+    # variance     : use the (predicted or ground truth) energy curve
+    # phoneme_prior: fall back to type/note based envelope when no energy is given
+    source: variance
+    # Energy curve is rescaled to [-floor_db, 0] dB before being used as linear gain.
+    floor_db: -55.0
+    # Slope of the envelope before/after phoneme boundaries (frames).
+    attack_frames: 2
+    release_frames: 3
+    # Extra temporal smoothing of the loudness envelope (frames, odd). A slightly
+    # wider smoothing than the mask cross-fade keeps vowel/consonant level jumps
+    # continuous. Set to 0 to disable.
+    smooth_frames: 5
+
+  boundary:
+    # Raised-cosine cross-fade width (frames) applied on vowel/consonant and
+    # voiced/unvoiced boundaries. Clamped to [2, 4].
+    transition_frames: 3
+    max_transition_frames: 4
+    # Maximum allowed frame-to-frame log-mel energy jump after smoothing (dB).
+    max_log_energy_step_db: 2.5
+    # Silence / padding frames are filled with this log-mel value.
+    padding_log_mel: -11.5
+
+  # Post-processing of the constructed spectrogram.
+  postprocess:
+    # Apply the log compression (ln) to the mel filter bank output.
+    log_compression: true
+    # Global output gain (dB) applied in the linear mel domain before log().
+    # calibrated on the opencpop validation set with the default parameters
+    output_gain_db: 7.7
+    # Number of frames at the utterance head/tail faded to the padding value.
+    edge_fade_frames: 2
